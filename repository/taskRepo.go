@@ -68,10 +68,7 @@ func (r *TaskRepository) SearchTasks(userID primitive.ObjectID, keyword string) 
 
 	filter := bson.M{
 		"user_id": userID,
-		"title": bson.M{
-			"$regex":   keyword,
-			"$options": "i", // case-insensitive
-		},
+		"title": primitive.Regex{Pattern: keyword, Options: "i"},
 	}
 
 	cursor, err := r.collection.Find(ctx, filter)
@@ -83,6 +80,9 @@ func (r *TaskRepository) SearchTasks(userID primitive.ObjectID, keyword string) 
 	var tasks []models.Task
 	if err := cursor.All(ctx, &tasks); err != nil {
 		return nil, err
+	}
+	if tasks == nil {
+		tasks = []models.Task{}
 	}
 	return tasks, nil
 }

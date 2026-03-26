@@ -51,6 +51,8 @@ func main() {
 		task.PUT("/:id", taskHandler.UpdateTask)
 		task.PATCH("/:id/status", taskHandler.UpdateTaskStatus)
 		task.DELETE("/:id", taskHandler.DeleteTask)
+		task.GET("/tasks/status/:status", taskHandler.GetTask)
+		task.GET("/tasks/priority/:priority", taskHandler.GetTask)
 	}
 
 	if err := r.Run(); err != nil {
