@@ -1,0 +1,229 @@
+🟢 1. SIGNUP TESTS
+✅ Successful Signup
+curl -X POST http://localhost:8080/api/v1/auth/register \
+-H "Content-Type: application/json" \
+-d '{
+  "userName": "testuser",
+  "email": "test@example.com",
+  "password": "123456"
+}'
+
+Expected:
+200 OK
+returns token + refreshToken
+
+❌ Signup Failure (user already exists)
+curl -X POST http://localhost:8080/api/v1/auth/register \
+-H "Content-Type: application/json" \
+-d '{
+  "userName": "testuser",
+  "email": "test@example.com",
+  "password": "123456"
+}'
+
+Expected:
+400/500
+"user already exists"
+
+❌ Signup Failure (missing fields)
+curl -X POST http://localhost:8080/api/v1/auth/register \
+-H "Content-Type: application/json" \
+-d '{
+  "email": "test@example.com"
+}'
+
+Expected:
+validation error
+
+🔵 2. LOGIN TESTS
+✅ Successful Login
+curl -X POST http://localhost:8080/api/v1/auth/login \
+-H "Content-Type: application/json" \
+-d '{
+  "email": "test@example.com",
+  "password": "123456"
+}'
+
+Expected:
+200 OK
+returns:
+token
+refreshToken
+
+❌ Login Failure (wrong password)
+curl -X POST http://localhost:8080/api/v1/auth/login \
+-H "Content-Type: application/json" \
+-d '{
+  "email": "test@example.com",
+  "password": "wrongpass"
+}'
+
+Expected:
+"invalid email or password"
+
+❌ Login Failure (wrong email)
+curl -X POST http://localhost:8080/api/v1/auth/login \
+-H "Content-Type: application/json" \
+-d '{
+  "email": "wrong@example.com",
+  "password": "123456"
+}'
+
+🟣 3. REFRESH TOKEN TESTS
+✅ Successful Refresh
+
+👉 Replace <REFRESH_TOKEN> with real one from login/signup
+
+curl -X POST http://localhost:8080/api/v1/auth/refresh \
+-H "Content-Type: application/json" \
+-d '{
+  "refreshToken": "<REFRESH_TOKEN>"
+}'
+
+Expected:
+new token
+
+new refreshToken (rotation)
+❌ Refresh Failure (invalid token)
+curl -X POST http://localhost:8080/api/v1/auth/refresh \
+-H "Content-Type: application/json" \
+-d '{
+  "refreshToken": "invalid_token_here"
+}'
+
+Expected:
+"invalid or expired refresh token"
+
+❌ Refresh Failure (empty token)
+curl -X POST http://localhost:8080/api/v1/auth/refresh \
+-H "Content-Type: application/json" \
+-d '{}'
+
+Expected:
+validation error
+
+------------------------------------------------------------------------------------------------------------------------------------------------
+
+🔐 1. AUTH FAILURE TESTS
+❌ Missing Token
+curl -X GET http://localhost:8080/api/v1/tasks
+
+Expected:
+
+401 Unauthorized or 500 Token is missing
+❌ Invalid Token
+curl -X GET http://localhost:8080/api/v1/tasks \
+-H "Authorization: Bearer INVALID_TOKEN"
+
+Expected:
+
+401 Unauthorized
+❌ Malformed Header
+curl -X GET http://localhost:8080/api/v1/tasks \
+-H "Authorization: wrongformat"
+
+Expected:
+Unauthorized or token missing behavior
+
+✅ 2. SUCCESS TESTS (WITH VALID TOKEN)
+🔹 Get All Tasks
+curl -X GET http://localhost:8080/api/v1/tasks \
+-H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjljNGUxYWUzODFhYmQxM2JlYzVmNjZkIiwidXNlcl90eXBlIjoiVVNFUiIsInVzZXJuYW1lIjoiIiwiZW1haWwiOiJ0ZXN0MEBleGFtcGxlLmNvbSIsImlzcyI6InRhc2stbWFuYWdlbWVudCIsImV4cCI6MTc3NDUxMTQxMH0.POa1jPbohmzBZf4d_lBIyWkD1XuWtjIcfkQC0DbFqII"
+
+🔹 Filter by Status
+curl -X GET "http://localhost:8080/api/v1/tasks?status=pending" \
+-H "Authorization: Bearer <TOKEN>"
+
+🔹 Filter by Priority
+curl -X GET "http://localhost:8080/api/v1/tasks?priority=high" \
+-H "Authorization: Bearer <TOKEN>"
+
+🔹 Search Tasks
+curl -X GET "http://localhost:8080/api/v1/tasks/search?q=go" \
+-H "Authorization: Bearer <TOKEN>"
+
+🔹 Get Task by ID
+curl -X GET http://localhost:8080/api/v1/tasks/<TASK_ID> \
+-H "Authorization: Bearer <TOKEN>"
+
+🔹 Create Task (SUCCESS)
+curl -X POST http://localhost:8080/api/v1/tasks \
+-H "Authorization: Bearer <TOKEN>" \
+-H "Content-Type: application/json" \
+-d '{
+  "title": "Learn Gin",
+  "description": "Build REST API in Go",
+  "priority": "high",
+  "status": "pending"
+}'
+
+🔹 Create Task (FAIL - missing title)
+curl -X POST http://localhost:8080/api/v1/tasks \
+-H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjljNGUxNzQzODFhYmQxM2JlYzVmNjZjIiwidXNlcl90eXBlIjoiVVNFUiIsInVzZXJuYW1lIjoidGVzdHVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJpc3MiOiJ0YXNrLW1hbmFnZW1lbnQiLCJleHAiOjE3NzQ1MTg2MjR9.HJ4qiFA8S2-vMN9Nm-FGV6RGqqBsGoK0YfPSglCBuJg" \
+-H "Content-Type: application/json" \
+-d '{
+  "description": "No title provided"
+}'
+
+Expected:
+400 Bad Request
+
+🔹 Update Task (SUCCESS)
+curl -X PUT http://localhost:8080/api/v1/tasks/69c4e4409e71abe65f79636b \
+-H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjljNGUxNzQzODFhYmQxM2JlYzVmNjZjIiwidXNlcl90eXBlIjoiVVNFUiIsInVzZXJuYW1lIjoidGVzdHVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJpc3MiOiJ0YXNrLW1hbmFnZW1lbnQiLCJleHAiOjE3NzQ1MTg2MjR9.HJ4qiFA8S2-vMN9Nm-FGV6RGqqBsGoK0YfPSglCBuJg" \
+-H "Content-Type: application/json" \
+-d '{
+  "title": "Updated Title",
+  "description": "Updated Description",
+  "priority": "medium"
+}'
+
+
+🔹 Update Task Status (PATCH SUCCESS)
+curl -X PATCH http://localhost:8080/api/v1/tasks/69c4e4409e71abe65f79636b/status \
+-H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjljNGUxNzQzODFhYmQxM2JlYzVmNjZjIiwidXNlcl90eXBlIjoiVVNFUiIsInVzZXJuYW1lIjoidGVzdHVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJpc3MiOiJ0YXNrLW1hbmFnZW1lbnQiLCJleHAiOjE3NzQ1MTg2MjR9.HJ4qiFA8S2-vMN9Nm-FGV6RGqqBsGoK0YfPSglCBuJg" \
+-H "Content-Type: application/json" \
+-d '{
+  "status": "in_progress"
+}'
+
+
+🔹 Update Task Status (FAIL - invalid status)
+curl -X PATCH http://localhost:8080/api/v1/tasks/<TASK_ID>/status \
+-H "Authorization: Bearer <TOKEN>" \
+-H "Content-Type: application/json" \
+-d '{
+  "status": "invalid_status"
+}'
+
+Expected:
+400 Bad Request
+
+🔹 Delete Task (SUCCESS)
+curl -X DELETE http://localhost:8080/api/v1/tasks/<TASK_ID> \
+-H "Authorization: Bearer <TOKEN>"
+
+Expected:
+204 No Content
+
+🔹 Delete Task (FAIL - wrong ID)
+curl -X DELETE http://localhost:8080/api/v1/tasks/69c4e4409e71abe65f79636b \
+-H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjljNGUxNzQzODFhYmQxM2JlYzVmNjZjIiwidXNlcl90eXBlIjoiVVNFUiIsInVzZXJuYW1lIjoidGVzdHVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJpc3MiOiJ0YXNrLW1hbmFnZW1lbnQiLCJleHAiOjE3NzQ1MTg2MjR9.HJ4qiFA8S2-vMN9Nm-FGV6RGqqBsGoK0YfPSglCBuJg"
+
+Expected:
+404 Not Found
+
+------------------------------------------------------------------------------------------------------------------------------------------------
+
+FULL FLOW TEST (IMPORTANT)
+Step 1: Signup → get tokens
+SIGNUP → token + refreshToken
+Step 2: Login → get tokens
+LOGIN → token + refreshToken
+Step 3: Access protected route
+curl -X GET http://localhost:8080/api/v1/tasks \
+-H "Authorization: Bearer <TOKEN>"
+Step 4: Refresh token → get new tokens
+curl -X POST http://localhost:8080/api/v1/auth/refresh \
+-H "Content-Type: application/json" \
+-d '{"refreshToken":"<REFRESH_TOKEN>"}'
